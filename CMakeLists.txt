@@ -15,7 +15,7 @@ if(CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang")
   set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -stdlib=libc++")
 endif()
 
-option(BUILD_SHARED_LIBS "Build clip as a shared library" off)
+option(BUILD_SHARED_LIBS "Build clip as a shared library" on)
 option(CLIP_ENABLE_IMAGE "Compile with support to copy/paste images" on)
 if(WIN32)
   option(CLIP_ENABLE_LIST_FORMATS "Compile with support to list clipboard formats" off)

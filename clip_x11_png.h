@@ -44,13 +44,26 @@ bool write_png(const image& image, std::vector<uint8_t>& output) {
                    nullptr); // No need for a flush function
 
   const image_spec& spec = image.spec();
-  int color_type = (spec.alpha_mask ? PNG_COLOR_TYPE_RGB_ALPHA : PNG_COLOR_TYPE_RGB);
+  int color_type;
+  if (!spec.red_mask && !spec.green_mask && !spec.blue_mask && !spec.alpha_mask && !spec.index_mask && spec.grey_mask) {
+    color_type = PNG_COLOR_TYPE_GRAY;
+  } else if (!spec.red_mask && !spec.green_mask && !spec.blue_mask && !spec.alpha_mask && spec.index_mask && !spec.grey_mask) {
+    color_type = PNG_COLOR_TYPE_PALETTE;
+  } else if (spec.red_mask && spec.green_mask && spec.blue_mask && !spec.alpha_mask && !spec.index_mask && !spec.grey_mask) {
+    color_type = PNG_COLOR_TYPE_RGB;
+  } else if (spec.red_mask && spec.green_mask && spec.blue_mask && spec.alpha_mask && !spec.index_mask && !spec.grey_mask) {
+    color_type = PNG_COLOR_TYPE_RGB_ALPHA;
+  } else if (!spec.red_mask && !spec.green_mask && !spec.blue_mask && spec.alpha_mask && !spec.index_mask && spec.grey_mask) {
+    color_type = PNG_COLOR_TYPE_GRAY_ALPHA;
+  } else {
+    return false; // errors would be nice
+  }
 
   png_set_IHDR(png,
                info,
                spec.width,
                spec.height,
-               8,
+               8,   // always 8bpp
                color_type,
                PNG_INTERLACE_NONE,
                PNG_COMPRESSION_TYPE_BASE,
@@ -58,23 +71,37 @@ bool write_png(const image& image, std::vector<uint8_t>& output) {
   png_write_info(png, info);
   png_set_packing(png);
 
-  png_bytep row = (png_bytep)png_malloc(png, png_get_rowbytes(png, info));
+  if (spec.palette_length) {
+    int alphaCount = 0;
+    png_color * pngpal = new png_color[spec.palette_length];
+    for (int i = 0; i < spec.palette_length; ++i) {
+      pngpal[i].red = image.m_palette[i][0];
+      pngpal[i].green = image.m_palette[i][1];
+      pngpal[i].blue = image.m_palette[i][2];
+      if (image.m_palette[i][3] != 255) {
+        alphaCount++;
+      }
+    }
+    png_set_PLTE(png, info, pngpal, spec.palette_length);
+    if (alphaCount) {
+      png_byte * transparencyAlpha = new png_byte[spec.palette_length];
+      for (int i = 0; i < spec.palette_length; ++i) {
+        transparencyAlpha[i] = image.m_palette[i][3];
+      }
+      png_color_16 transparencyColor = {};
+      png_set_tRNS(png, info, transparencyAlpha, spec.palette_length, &transparencyColor);
+      delete[] transparencyAlpha;
+    }
+    delete[] pngpal;
+  }
+
+  int const rowbytes = png_get_rowbytes(png, info);
+  png_bytep row = (png_bytep)png_malloc(png, rowbytes);
 
   for (png_uint_32 y = 0; y < spec.height; ++y) {
-    const uint32_t* src = (const uint32_t*)(((const uint8_t*)image.data()) +
-                                            y * spec.bytes_per_row);
+    uint8_t const * src = (const uint8_t*)image.data() + (y * spec.bytes_per_row);
     uint8_t* dst = row;
-    unsigned int x, c;
-
-    for (x = 0; x < spec.width; x++) {
-      c = *(src++);
-      *(dst++) = (c & spec.red_mask) >> spec.red_shift;
-      *(dst++) = (c & spec.green_mask) >> spec.green_shift;
-      *(dst++) = (c & spec.blue_mask) >> spec.blue_shift;
-      if (color_type == PNG_COLOR_TYPE_RGB_ALPHA)
-        *(dst++) = (c & spec.alpha_mask) >> spec.alpha_shift;
-    }
-
+    memcpy(dst, src, rowbytes);
     png_write_rows(png, &row, 1);
   }
 
@@ -141,28 +168,45 @@ bool read_png(const uint8_t* buf, const size_t len, image* output_image, image_s
   image_spec spec;
   spec.width = width;
   spec.height = height;
-  spec.bits_per_pixel = 32;
+  // spec.bytes_per_row = bit_depth * width;    // png_get_rowbytes(png, info)
+  int const src_bytes_per_row = png_get_rowbytes(png, info);
+  // round up to 4 bytes because windows bitmap I guess.
+  spec.bytes_per_row = (src_bytes_per_row + 3) & ~3u;
 
-  // Don't use png_get_rowbytes(png, info) here because this is the
-  // bytes_per_row of the output clip::image (the png file could
-  // contain 24bpp but we want to return a 32bpp anyway with alpha=255
-  // in that case).
-  spec.bytes_per_row = 4 * width;
-
-  spec.red_mask = 0x000000ff;
-  spec.green_mask = 0x0000ff00;
-  spec.blue_mask = 0x00ff0000;
-  spec.red_shift = 0;
-  spec.green_shift = 8;
-  spec.blue_shift = 16;
-
-  if ((color_type & PNG_COLOR_MASK_ALPHA) == PNG_COLOR_MASK_ALPHA) {
+  if (color_type == PNG_COLOR_TYPE_GRAY) {
+    spec.bits_per_pixel = bit_depth;
+    spec.grey_mask = 0xff;
+    spec.grey_shift = 0;
+  } else if (color_type == PNG_COLOR_TYPE_PALETTE) {
+    spec.bits_per_pixel = bit_depth;
+    spec.index_mask = 0xff;
+    spec.index_shift = 0;
+  } else if (color_type == PNG_COLOR_TYPE_RGB) {
+    spec.bits_per_pixel = 3 * bit_depth;
+    spec.red_mask = 0x000000ff;
+    spec.red_shift = 0;
+    spec.green_mask = 0x0000ff00;
+    spec.green_shift = 8;
+    spec.blue_mask = 0x00ff0000;
+    spec.blue_shift = 16;
+  } else if (color_type == PNG_COLOR_TYPE_RGB_ALPHA) {
+    spec.bits_per_pixel = 4 * bit_depth;
+    spec.red_mask = 0x000000ff;
+    spec.red_shift = 0;
+    spec.green_mask = 0x0000ff00;
+    spec.green_shift = 8;
+    spec.blue_mask = 0x00ff0000;
+    spec.blue_shift = 16;
     spec.alpha_mask = 0xff000000;
     spec.alpha_shift = 24;
-  }
-  else {
-    spec.alpha_mask = 0;
-    spec.alpha_shift = 0;
+  } else if (color_type == PNG_COLOR_TYPE_GRAY_ALPHA) {
+    spec.bits_per_pixel = 2 * bit_depth;
+    spec.grey_mask = 0xff;
+    spec.grey_shift = 0;
+    spec.alpha_mask = 0xff00;
+    spec.alpha_shift = 8;
+  } else {
+    return false;
   }
 
   if (output_spec)
@@ -175,14 +219,35 @@ bool read_png(const uint8_t* buf, const size_t len, image* output_image, image_s
     png_set_strip_16(png); // Down to 8-bit (TODO we might support 16-bit values)
     png_set_packing(png);  // Use one byte if color depth < 8-bit
     png_set_expand_gray_1_2_4_to_8(png);
-    png_set_palette_to_rgb(png);
-    png_set_gray_to_rgb(png);
-    png_set_tRNS_to_alpha(png);
+
+    if (color_type == PNG_COLOR_TYPE_PALETTE) {
+      png_colorp pal;
+      int numPal = 0;
+      if (!png_get_PLTE(png, info, &pal, &numPal)) {
+        return false;
+      }
+      png_bytep transparencyAlpha = {};
+      int numTransparency = 0;
+      png_color_16p transparencyColor;
+      if (!png_get_tRNS(png, info, &transparencyAlpha, &numTransparency, &transparencyColor)) {
+        numTransparency = 0;
+      }
+      for (int i = 0; i < numPal; ++i) {
+        img.m_palette.push_back({
+          pal[i].red,
+          pal[i].green,
+          pal[i].blue,
+          (i < numTransparency) ? (uint8_t)transparencyAlpha[i] : (uint8_t)255
+        });
+      }
+      spec.palette_length = img.m_palette.size();
+    } else {
+      png_set_tRNS_to_alpha(png);
+    }
 
     int number_passes = png_set_interlace_handling(png);
     png_read_update_info(png, info);
 
-    const int src_bytes_per_row = png_get_rowbytes(png, info);
     png_bytepp rows = (png_bytepp)png_malloc(png, sizeof(png_bytep) * height);
     png_uint_32 y;
     for (y = 0; y < height; ++y)
@@ -194,18 +259,8 @@ bool read_png(const uint8_t* buf, const size_t len, image* output_image, image_s
 
     for (y = 0; y < height; ++y) {
       const uint8_t* src = rows[y];
-      uint32_t* dst = (uint32_t*)(img.data() + y * spec.bytes_per_row);
-      unsigned int x, r, g, b, a = 0;
-
-      for (x = 0; x < width; x++) {
-        r = *(src++);
-        g = *(src++);
-        b = *(src++);
-        if (spec.alpha_mask)
-          a = *(src++);
-        *(dst++) = (r << spec.red_shift) | (g << spec.green_shift) | (b << spec.blue_shift) |
-                   (a << spec.alpha_shift);
-      }
+      uint8_t * dst = (uint8_t *)img.data() + y * spec.bytes_per_row;
+      memcpy(dst, src, spec.bytes_per_row);
       png_free(png, rows[y]);
     }
     png_free(png, rows);

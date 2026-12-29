@@ -31,29 +31,55 @@ static void print_channels(const clip::image& img,
                            const clip::image_spec& spec,
                            const int channel_fill_width,
                            int pixel_size = sizeof(T)) {
-  print_channel<T>(img, spec, "Red", spec.red_mask, spec.red_shift, channel_fill_width, pixel_size);
-  print_channel<T>(img,
-                   spec,
-                   "Green",
-                   spec.green_mask,
-                   spec.green_shift,
-                   channel_fill_width,
-                   pixel_size);
-  print_channel<T>(img,
-                   spec,
-                   "Blue",
-                   spec.blue_mask,
-                   spec.blue_shift,
-                   channel_fill_width,
-                   pixel_size);
+  if (spec.red_mask)
+    print_channel<T>(img,
+      spec,
+      "Red",
+      spec.red_mask,
+      spec.red_shift,
+      channel_fill_width,
+      pixel_size);
+  if (spec.green_mask)
+    print_channel<T>(img,
+      spec,
+      "Green",
+      spec.green_mask,
+      spec.green_shift,
+      channel_fill_width,
+      pixel_size);
+  if (spec.blue_mask)
+    print_channel<T>(img,
+      spec,
+      "Blue",
+      spec.blue_mask,
+      spec.blue_shift,
+      channel_fill_width,
+      pixel_size);
   if (spec.alpha_mask)
     print_channel<T>(img,
-                     spec,
-                     "Alpha",
-                     spec.alpha_mask,
-                     spec.alpha_shift,
-                     channel_fill_width,
-                     pixel_size);
+      spec,
+      "Alpha",
+      spec.alpha_mask,
+      spec.alpha_shift,
+      channel_fill_width,
+      pixel_size);
+  if (spec.index_mask)
+    print_channel<T>(img,
+      spec,
+      "Index",
+      spec.index_mask,
+      spec.index_shift,
+      channel_fill_width,
+      pixel_size);
+  if (spec.grey_mask)
+    print_channel<T>(img,
+      spec,
+      "Grey",
+      spec.grey_mask,
+      spec.grey_shift,
+      channel_fill_width,
+      pixel_size);
+
 }
 
 int main() {
@@ -73,14 +99,21 @@ int main() {
   std::cout << "Image in clipboard " << spec.width << "x" << spec.height << " ("
             << spec.bits_per_pixel << "bpp)\n"
             << "Format:" << "\n"
-            << std::hex << "  Red   mask: " << spec.red_mask << "\n"
+            << std::hex
+            << "  Red   mask: " << spec.red_mask << "\n"
             << "  Green mask: " << spec.green_mask << "\n"
             << "  Blue  mask: " << spec.blue_mask << "\n"
             << "  Alpha mask: " << spec.alpha_mask << "\n"
-            << std::dec << "  Red   shift: " << spec.red_shift << "\n"
+            << "  Index mask: " << spec.index_mask << "\n"
+            << "  Grey  mask: " << spec.grey_mask << "\n"
+            << std::dec
+            << "  Red   shift: " << spec.red_shift << "\n"
             << "  Green shift: " << spec.green_shift << "\n"
             << "  Blue  shift: " << spec.blue_shift << "\n"
-            << "  Alpha shift: " << spec.alpha_shift << "\n";
+            << "  Alpha shift: " << spec.alpha_shift << "\n"
+            << "  Index shift: " << spec.index_shift << "\n"
+            << "  Grey  shift: " << spec.grey_shift << "\n"
+            ;
 
   std::cout << "Bytes:\n";
   for (unsigned long y = 0; y < spec.height; ++y) {

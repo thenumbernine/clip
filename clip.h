@@ -12,6 +12,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include <array>
 
 #include "clip_base.h"
 
@@ -144,10 +145,18 @@ struct CLIP_EXTERN image_spec {
   unsigned long green_mask = 0;
   unsigned long blue_mask = 0;
   unsigned long alpha_mask = 0;
+  unsigned long index_mask = 0;
+  unsigned long grey_mask = 0;
   unsigned long red_shift = 0;
   unsigned long green_shift = 0;
   unsigned long blue_shift = 0;
   unsigned long alpha_shift = 0;
+  unsigned long index_shift = 0;
+  unsigned long grey_shift = 0;
+
+  //this is redundant to m_palette being a vector
+  // but I'm doing this to avoid having to handle my own mem management (like is being done with m_data already)
+  unsigned long palette_length = 0;
 
   unsigned long required_data_size() const;
 };
@@ -187,6 +196,10 @@ private:
   bool m_own_data;
   char* m_data;
   image_spec m_spec;
+
+public:
+  // for palette'd images
+  std::vector<std::array<uint8_t, 4>> m_palette;	// RGBA
 };
 
 // High-level API to set/get an image in/from the clipboard. These

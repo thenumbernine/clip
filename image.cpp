@@ -13,12 +13,7 @@ unsigned long image_spec::required_data_size() const {
 
   // For 24bpp we add some extra space to access the last pixel (3
   // bytes) as an uint32_t
-  if (bits_per_pixel == 24) {
-    if ((n % 4) > 0)
-      n += 4 - (n % 4);
-    else
-      ++n;
-  }
+  n = (n + 3) & ~3u;
 
   return n;
 }
@@ -77,12 +72,14 @@ void image::copy_image(const image& image) {
   m_own_data = true;
   m_data = new char[n];
   std::copy(image.data(), image.data() + n, m_data);
+  m_palette = image.m_palette;
 }
 
 void image::move_image(image&& image) {
   std::swap(m_own_data, image.m_own_data);
   std::swap(m_data, image.m_data);
   std::swap(m_spec, image.m_spec);
+  std::swap(m_palette, image.m_palette);
 }
 
 } // namespace clip
