@@ -46,8 +46,8 @@ image::image(const void* data, const image_spec& spec, std::vector<std::array<ui
 }
 
 image::image(image_spec const & spec, std::vector<std::array<uint8_t, 4>> const & palette)
-  : m_own_data(false)
-  , m_data(nullptr)
+  : m_own_data(true)
+  , m_data(new char[spec.required_data_size()])
   , m_spec(setPalLen(spec, palette))
   , m_palette(palette) {
 }
@@ -80,6 +80,7 @@ void image::reset() {
     m_own_data = false;
     m_data = nullptr;
   }
+  m_palette.clear();
 }
 
 void image::copy_image(const image& image) {

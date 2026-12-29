@@ -119,23 +119,24 @@ int main() {
 
   std::cout << "Bytes:" << std::endl;
   for (unsigned long y = 0; y < spec.height; ++y) {
-    char* p = img.data() + spec.bytes_per_row * y;
+    unsigned char* p = (unsigned char *)img.data() + (spec.bytes_per_row * y);
     std::cout << "  ";
     for (unsigned long x = 0; x < spec.width; ++x) {
-      for (unsigned long byte = 0; byte < spec.bits_per_pixel / 8; ++byte, ++p)
-        std::cout << std::right << std::hex << std::setfill('0') << std::setw(2) << int((*p) & 0xff)
+      for (unsigned long byte = 0; byte < spec.bits_per_pixel >> 3; ++byte, ++p)
+        std::cout << std::right << std::hex << std::setfill('0') << std::setw(2) << (int)*p
                   << " ";
     }
     std::cout << std::endl;
   }
 
   if (spec.palette_length) {
-    std::cout << "Palette:" << std::endl;
+	assert(spec.palette_length == img.getPalette().size());
+	std::cout << "Palette:" << std::endl;
     for (size_t i = 0; i < spec.palette_length; ++i) {
-      char * p = img.data() + (i << 2);
+      unsigned char * p = (unsigned char *)img.getPalette().data() + (i << 2);
       std::cout << "  ";
-      for (size_t j = 0; j < 4; ++j) {
-        std::cout << std::hex << std::setfill('0') << std::setw(2) << int((*p) & 0xff) << " ";
+      for (size_t j = 0; j < 4; ++j, ++p) {
+        std::cout << std::hex << std::setfill('0') << std::setw(2) << (int)*p << " ";
       }
       std::cout << std::endl;
     }

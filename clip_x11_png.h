@@ -230,13 +230,13 @@ bool read_png(const uint8_t* buf, const size_t len, image* output_image, image_s
         numTransparency = 0;
       }
       for (int i = 0; i < numPal; ++i) {
-        palette.push_back({
+        palette.push_back(std::array<uint8_t, 4>{
           pal[i].red,
           pal[i].green,
           pal[i].blue,
           (i < numTransparency) ? (uint8_t)transparencyAlpha[i] : (uint8_t)255
         });
-      }
+	  }
     } else {
       png_set_tRNS_to_alpha(png);
     }
