@@ -115,5 +115,35 @@ int main(int argc, char** argv) {
     spec.index_shift = 0;
     clip::image img(data, spec, palette);
     clip::set_image(img);
+  } else if (!strcasecmp(argv[1], "palette_alpha")) {
+    uint8_t data[] = {
+      0, 1, 2, 3,
+      4, 5, 6, 7,
+      8, 9, 10, 11
+    };
+    std::vector<std::array<uint8_t, 4>> palette = {
+      {0xff, 0x00, 0x00, 0x7f},
+      {0x00, 0xff, 0x00, 0xff},
+      {0x00, 0x00, 0xff, 0x7f},
+      {0xff, 0xff, 0x00, 0xff},
+      {0x00, 0xff, 0xff, 0x7f},
+      {0xff, 0x00, 0xff, 0xff},
+      {0x7f, 0x00, 0x00, 0x7f},
+      {0x00, 0x7f, 0x00, 0xff},
+      {0x00, 0x00, 0x7f, 0x7f},
+      {0x7f, 0x7f, 0x00, 0xff},
+      {0x00, 0x7f, 0x7f, 0x7f},
+      {0x7f, 0x00, 0x7f, 0xff},
+    };
+    clip::image_spec spec;
+    spec.width = 4;
+    spec.height = 3;
+    int bytesPerPixel = 1;
+    spec.bits_per_pixel = bytesPerPixel << 3;
+    spec.bytes_per_row = spec.width * bytesPerPixel;
+    spec.index_mask = 0xff;
+    spec.index_shift = 0;
+    clip::image img(data, spec, palette);
+    clip::set_image(img);
   }
 }

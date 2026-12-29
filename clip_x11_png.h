@@ -214,7 +214,10 @@ bool read_png(const uint8_t* buf, const size_t len, image* output_image, image_s
   if (output_image && width > 0 && height > 0) {
     png_set_strip_16(png); // Down to 8-bit (TODO we might support 16-bit values)
     png_set_packing(png);  // Use one byte if color depth < 8-bit
-    png_set_expand_gray_1_2_4_to_8(png);
+
+	if (color_type == PNG_COLOR_TYPE_GRAY || color_type == PNG_COLOR_TYPE_GRAY_ALPHA) {
+	  png_set_expand_gray_1_2_4_to_8(png);
+	}
 
     std::vector<std::array<uint8_t, 4>> palette;
     if (color_type == PNG_COLOR_TYPE_PALETTE) {
@@ -248,18 +251,20 @@ bool read_png(const uint8_t* buf, const size_t len, image* output_image, image_s
     png_read_update_info(png, info);
 
     png_bytepp rows = (png_bytepp)png_malloc(png, sizeof(png_bytep) * height);
-    png_uint_32 y;
-    for (y = 0; y < height; ++y)
+    for (png_uint_32 y = 0; y < height; ++y) {
       rows[y] = (png_bytep)png_malloc(png, src_bytes_per_row);
+	}
 
-    for (int pass = 0; pass < number_passes; ++pass)
-      for (y = 0; y < height; ++y)
+    for (int pass = 0; pass < number_passes; ++pass) {
+      for (png_uint_32 y = 0; y < height; ++y) {
         png_read_rows(png, rows + y, nullptr, 1);
+	  }
+	}
 
-    for (y = 0; y < height; ++y) {
+    for (png_uint_32 y = 0; y < height; ++y) {
       const uint8_t* src = rows[y];
-      uint8_t * dst = (uint8_t *)img.data() + y * spec.bytes_per_row;
-      memcpy(dst, src, spec.bytes_per_row);
+      uint8_t * dst = (uint8_t *)img.data() + (y * spec.bytes_per_row);
+	  memcpy(dst, src, spec.bytes_per_row);
       png_free(png, rows[y]);
     }
     png_free(png, rows);
