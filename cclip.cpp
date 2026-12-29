@@ -158,6 +158,20 @@ CCLIP_API ClipImage * clip_image_new_pp(void const * data, ClipImageSpec const *
 	return (ClipImage*)new clip::image(data, *(clip::image_spec const *)spec);
 }
 
+CCLIP_API ClipImage * clip_image_new_ppp(void const * data, ClipImageSpec const * spec_, unsigned char const * paletteData) {
+	clip::image_spec const * spec = (clip::image_spec const *)spec_;
+	std::vector<std::array<uint8_t, 4>> palette;
+	for (int i = 0; i < spec->palette_length; ++i) {
+		palette.push_back(std::array<uint8_t, 4>{
+			paletteData[0 + (i << 2)],
+			paletteData[1 + (i << 2)],
+			paletteData[2 + (i << 2)],
+			paletteData[3 + (i << 2)]
+		});
+	}
+	return (ClipImage*)new clip::image(data, *spec, palette);
+}
+
 CCLIP_API ClipImage * clip_image_new_fromImage(ClipImage const * image) {
 	// TODO will this trigger the ref ctor or the move ctor?
 	// when it shouldn't be moved ...
@@ -170,6 +184,13 @@ CCLIP_API void clip_image_free(ClipImage * image) {
 
 CCLIP_API char * clip_image_data(ClipImage const * image) {
 	return ((clip::image const *)image)->data();
+}
+
+CCLIP_API unsigned char const * clip_image_palette_data(ClipImage const * image, size_t * length) {
+	auto const & palette = ((clip::image const *)image)->getPalette();
+	if (length) *length = palette.size();
+	auto const & palData = palette.data();
+	return palData->data();
 }
 
 CCLIP_API ClipImageSpec const * clip_image_spec(ClipImage const * image) {
