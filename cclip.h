@@ -66,6 +66,7 @@ CCLIP_API size_t clip_lock_get_data_length(ClipLock const * lock, ClipFormat f);
 CCLIP_API bool clip_lock_set_image(ClipLock * lock, ClipImage const * image);
 CCLIP_API bool clip_lock_get_image(ClipLock const * lock, ClipImage * image);
 CCLIP_API bool clip_lock_get_image_spec(ClipLock const * lock, ClipImageSpec * spec);
+CCLIP_API bool clip_lock_get_image_palette_data(ClipLock const * lock, unsigned char * palette_data, size_t * size);
 #endif
 
 CCLIP_API ClipFormat clip_register_format(char const * name, size_t len);

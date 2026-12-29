@@ -77,6 +77,11 @@ CCLIP_API bool clip_lock_get_image(ClipLock const * lock, ClipImage * image) {
 CCLIP_API bool clip_lock_get_image_spec(ClipLock const * lock, ClipImageSpec * spec) {
 	return ((clip::lock const *)lock)->get_image_spec(*(clip::image_spec*)spec);
 }
+
+CCLIP_API bool clip_lock_get_image_palette_data(ClipLock const * lock, unsigned char * palette_data, size_t * size) {
+	return ((clip::lock const *)lock)->get_image_palette_data(palette_data, size);
+}
+
 #endif
 #if CLIP_ENABLE_LIST_FORMATS
 #error TODO you are here, make a vector-getter for C

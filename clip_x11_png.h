@@ -68,25 +68,24 @@ bool write_png(const image& image, std::vector<uint8_t>& output) {
                PNG_INTERLACE_NONE,
                PNG_COMPRESSION_TYPE_BASE,
                PNG_FILTER_TYPE_BASE);
-  png_write_info(png, info);
-  png_set_packing(png);
 
   if (spec.palette_length) {
-    int alphaCount = 0;
+    assert(spec.palette_length == image.getPalette().size());
+    bool hasAlpha = false;
     png_color * pngpal = new png_color[spec.palette_length];
     for (int i = 0; i < spec.palette_length; ++i) {
-      pngpal[i].red = image.m_palette[i][0];
-      pngpal[i].green = image.m_palette[i][1];
-      pngpal[i].blue = image.m_palette[i][2];
-      if (image.m_palette[i][3] != 255) {
-        alphaCount++;
+      pngpal[i].red = image.getPalette()[i][0];
+      pngpal[i].green = image.getPalette()[i][1];
+      pngpal[i].blue = image.getPalette()[i][2];
+      if (image.getPalette()[i][3] != 255) {
+        hasAlpha = true;
       }
     }
     png_set_PLTE(png, info, pngpal, spec.palette_length);
-    if (alphaCount) {
+    if (hasAlpha) {
       png_byte * transparencyAlpha = new png_byte[spec.palette_length];
       for (int i = 0; i < spec.palette_length; ++i) {
-        transparencyAlpha[i] = image.m_palette[i][3];
+        transparencyAlpha[i] = image.getPalette()[i][3];
       }
       png_color_16 transparencyColor = {};
       png_set_tRNS(png, info, transparencyAlpha, spec.palette_length, &transparencyColor);
@@ -94,6 +93,9 @@ bool write_png(const image& image, std::vector<uint8_t>& output) {
     }
     delete[] pngpal;
   }
+
+  png_write_info(png, info);
+  png_set_packing(png);
 
   int const rowbytes = png_get_rowbytes(png, info);
   png_bytep row = (png_bytep)png_malloc(png, rowbytes);
@@ -209,17 +211,12 @@ bool read_png(const uint8_t* buf, const size_t len, image* output_image, image_s
     return false;
   }
 
-  if (output_spec)
-    *output_spec = spec;
-
   if (output_image && width > 0 && height > 0) {
-    image img(spec);
-
-    // We want RGB 24-bit or RGBA 32-bit as a result
     png_set_strip_16(png); // Down to 8-bit (TODO we might support 16-bit values)
     png_set_packing(png);  // Use one byte if color depth < 8-bit
     png_set_expand_gray_1_2_4_to_8(png);
 
+    std::vector<std::array<uint8_t, 4>> palette;
     if (color_type == PNG_COLOR_TYPE_PALETTE) {
       png_colorp pal;
       int numPal = 0;
@@ -233,17 +230,19 @@ bool read_png(const uint8_t* buf, const size_t len, image* output_image, image_s
         numTransparency = 0;
       }
       for (int i = 0; i < numPal; ++i) {
-        img.m_palette.push_back({
+        palette.push_back({
           pal[i].red,
           pal[i].green,
           pal[i].blue,
           (i < numTransparency) ? (uint8_t)transparencyAlpha[i] : (uint8_t)255
         });
       }
-      spec.palette_length = img.m_palette.size();
     } else {
       png_set_tRNS_to_alpha(png);
     }
+
+    spec.palette_length = palette.size();
+    image img(spec, palette);
 
     int number_passes = png_set_interlace_handling(png);
     png_read_update_info(png, info);
@@ -269,6 +268,10 @@ bool read_png(const uint8_t* buf, const size_t len, image* output_image, image_s
   }
 
   png_destroy_read_struct(&png, &info, nullptr);
+
+  if (output_spec)
+    *output_spec = spec;
+
   return true;
 }
 

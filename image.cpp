@@ -33,6 +33,25 @@ image::image(const void* data, const image_spec& spec)
   , m_spec(spec) {
 }
 
+static image_spec setPalLen(image_spec spec, std::vector<std::array<uint8_t, 4>> const & palette) {
+  spec.palette_length = palette.size();
+  return spec;
+}
+
+image::image(const void* data, const image_spec& spec, std::vector<std::array<uint8_t, 4>> const & palette)
+  : m_own_data(false)
+  , m_data((char*)data)
+  , m_spec(setPalLen(spec, palette))
+  , m_palette(palette) {
+}
+
+image::image(image_spec const & spec, std::vector<std::array<uint8_t, 4>> const & palette)
+  : m_own_data(false)
+  , m_data(nullptr)
+  , m_spec(setPalLen(spec, palette))
+  , m_palette(palette) {
+}
+
 image::image(const image& image) : m_own_data(false), m_data(nullptr), m_spec(image.m_spec) {
   copy_image(image);
 }

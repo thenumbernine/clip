@@ -74,6 +74,10 @@ bool lock::get_image_spec(image_spec& spec) const {
   return p->get_image_spec(spec);
 }
 
+bool lock::get_image_palette_data(unsigned char * palette_data, size_t * size) const {
+  return p->get_image_palette_data(palette_data, size);
+}
+
 #endif // CLIP_ENABLE_IMAGE
 
 #if CLIP_ENABLE_LIST_FORMATS
@@ -181,6 +185,19 @@ bool get_image_spec(image_spec& spec) {
 
   return l.get_image_spec(spec);
 }
+
+bool get_image_palette_data(unsigned char * palette_data, size_t * size) {
+  lock l;
+  if (!l.locked())
+    return false;
+
+  format f = image_format();
+  if (!l.is_convertible(f))
+    return false;
+
+  return l.get_image_palette_data(palette_data, size);
+}
+
 
 #endif // CLIP_ENABLE_IMAGE
 

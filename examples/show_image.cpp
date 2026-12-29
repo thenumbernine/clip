@@ -14,7 +14,7 @@ static void print_channel(const clip::image& img,
                           const int channel_shift,
                           const int channel_fill_width,
                           const int pixel_size) {
-  std::cout << channel_name << ":\n";
+  std::cout << channel_name << ":" << std::endl;
   for (unsigned long y = 0; y < spec.height; ++y) {
     const char* p = (img.data() + spec.bytes_per_row * y);
     std::cout << "  ";
@@ -22,7 +22,7 @@ static void print_channel(const clip::image& img,
       std::cout << std::right << std::hex << std::setw(channel_fill_width)
                 << (((*((T*)p)) & channel_mask) >> channel_shift) << " ";
     }
-    std::cout << "\n";
+    std::cout << std::endl;
   }
 }
 
@@ -84,38 +84,40 @@ static void print_channels(const clip::image& img,
 
 int main() {
   if (!clip::has(clip::image_format())) {
-    std::cout << "Clipboard doesn't contain an image\n";
+    std::cout << "Clipboard doesn't contain an image" << std::endl;
     return 1;
   }
 
   clip::image img;
   if (!clip::get_image(img)) {
-    std::cout << "Error getting image from clipboard\n";
+    std::cout << "Error getting image from clipboard" << std::endl;
     return 1;
   }
 
   clip::image_spec spec = img.spec();
 
   std::cout << "Image in clipboard " << spec.width << "x" << spec.height << " ("
-            << spec.bits_per_pixel << "bpp)\n"
-            << "Format:" << "\n"
+            << spec.bits_per_pixel << "bpp)" << std::endl
+            << "Format:" << std::endl
             << std::hex
-            << "  Red   mask: " << spec.red_mask << "\n"
-            << "  Green mask: " << spec.green_mask << "\n"
-            << "  Blue  mask: " << spec.blue_mask << "\n"
-            << "  Alpha mask: " << spec.alpha_mask << "\n"
-            << "  Index mask: " << spec.index_mask << "\n"
-            << "  Grey  mask: " << spec.grey_mask << "\n"
+            << "  Red   mask: " << spec.red_mask << std::endl
+            << "  Green mask: " << spec.green_mask << std::endl
+            << "  Blue  mask: " << spec.blue_mask << std::endl
+            << "  Alpha mask: " << spec.alpha_mask << std::endl
+            << "  Index mask: " << spec.index_mask << std::endl
+            << "  Grey  mask: " << spec.grey_mask << std::endl
             << std::dec
-            << "  Red   shift: " << spec.red_shift << "\n"
-            << "  Green shift: " << spec.green_shift << "\n"
-            << "  Blue  shift: " << spec.blue_shift << "\n"
-            << "  Alpha shift: " << spec.alpha_shift << "\n"
-            << "  Index shift: " << spec.index_shift << "\n"
-            << "  Grey  shift: " << spec.grey_shift << "\n"
+            << "  Red   shift: " << spec.red_shift << std::endl
+            << "  Green shift: " << spec.green_shift << std::endl
+            << "  Blue  shift: " << spec.blue_shift << std::endl
+            << "  Alpha shift: " << spec.alpha_shift << std::endl
+            << "  Index shift: " << spec.index_shift << std::endl
+            << "  Grey  shift: " << spec.grey_shift << std::endl
+            << " palette length: " << spec.palette_length << std::endl
+            << std::endl
             ;
 
-  std::cout << "Bytes:\n";
+  std::cout << "Bytes:" << std::endl;
   for (unsigned long y = 0; y < spec.height; ++y) {
     char* p = img.data() + spec.bytes_per_row * y;
     std::cout << "  ";
@@ -124,7 +126,19 @@ int main() {
         std::cout << std::right << std::hex << std::setfill('0') << std::setw(2) << int((*p) & 0xff)
                   << " ";
     }
-    std::cout << "\n";
+    std::cout << std::endl;
+  }
+
+  if (spec.palette_length) {
+    std::cout << "Palette:" << std::endl;
+    for (size_t i = 0; i < spec.palette_length; ++i) {
+      char * p = img.data() + (i << 2);
+      std::cout << "  ";
+      for (size_t j = 0; j < 4; ++j) {
+        std::cout << std::hex << std::setfill('0') << std::setw(2) << int((*p) & 0xff) << " ";
+      }
+      std::cout << std::endl;
+    }
   }
 
   switch (spec.bits_per_pixel) {

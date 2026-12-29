@@ -339,13 +339,18 @@ public:
       }
     }
   #ifdef HAVE_PNG_H
-    else if (owner && get_data_from_selection_owner({ get_atom(MIME_IMAGE_PNG) },
-                                                    [this, &output_img]() -> bool {
-                                                      return x11::read_png(&(*m_reply_data)[0],
-                                                                           m_reply_data->size(),
-                                                                           &output_img,
-                                                                           nullptr);
-                                                    })) {
+    else if (owner
+      && get_data_from_selection_owner({
+        get_atom(MIME_IMAGE_PNG)
+      },
+      [this, &output_img]() -> bool {
+        return x11::read_png(
+          &(*m_reply_data)[0],
+          m_reply_data->size(),
+          &output_img,
+          nullptr
+        );
+    })) {
       return true;
     }
   #endif
@@ -369,6 +374,20 @@ public:
     }
   #endif
     return false;
+  }
+
+  bool get_image_palette_data(unsigned char * palette_data, size_t * size) const {
+    const xcb_window_t owner = get_x11_selection_owner();
+    if (owner != m_window) return false;
+    if (!m_image.is_valid()) return false;
+    size_t palsize = m_image.getPalette().size() << 2;
+    if (size) {
+      *size = palsize;
+    }
+    if (palette_data) {
+      memcpy(palette_data, m_image.getPalette().data(), palsize);
+    }
+    return true;
   }
 
 #endif // CLIP_ENABLE_IMAGE
@@ -1043,6 +1062,10 @@ bool lock::impl::get_image(image& output_img) const {
 
 bool lock::impl::get_image_spec(image_spec& spec) const {
   return manager->get_image_spec(spec);
+}
+
+bool lock::impl::get_image_palette_data(unsigned char * palette_data, size_t * size) const {
+  return manager->get_image_palette_data(palette_data, size);
 }
 
 #endif // CLIP_ENABLE_IMAGE

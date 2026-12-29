@@ -25,6 +25,7 @@ public:
   bool set_image(const image& image);
   bool get_image(image& image) const;
   bool get_image_spec(image_spec& spec) const;
+  bool get_image_palette_data(unsigned char * palette_data, size_t * size) const;
 #endif // CLIP_ENABLE_IMAGE
 
 #if CLIP_ENABLE_LIST_FORMATS

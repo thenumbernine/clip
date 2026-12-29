@@ -70,6 +70,7 @@ public:
   bool set_image(const image& image);
   bool get_image(image& image) const;
   bool get_image_spec(image_spec& spec) const;
+  bool get_image_palette_data(unsigned char * palette_data, size_t * size) const;
 #endif // CLIP_ENABLE_IMAGE
 
 #if CLIP_ENABLE_LIST_FORMATS
@@ -175,7 +176,9 @@ class CLIP_EXTERN image {
 public:
   image();
   image(const image_spec& spec);
-  image(const void* data, const image_spec& spec);
+  image(const void* data, image_spec const & spec);
+  image(const void* data, image_spec const & spec, std::vector<std::array<uint8_t, 4>> const & palette);
+  image(image_spec const & spec, std::vector<std::array<uint8_t, 4>> const & palette);
   image(const image& image);
   image(image&& image);
   ~image();
@@ -197,9 +200,10 @@ private:
   char* m_data;
   image_spec m_spec;
 
+  std::vector<std::array<uint8_t, 4>> m_palette;    // RGBA
+
 public:
-  // for palette'd images
-  std::vector<std::array<uint8_t, 4>> m_palette;	// RGBA
+  std::vector<std::array<uint8_t, 4>> const & getPalette() const { return m_palette; }
 };
 
 // High-level API to set/get an image in/from the clipboard. These
@@ -207,6 +211,7 @@ public:
 CLIP_EXTERN bool set_image(const image& img);
 CLIP_EXTERN bool get_image(image& img);
 CLIP_EXTERN bool get_image_spec(image_spec& spec);
+CLIP_EXTERN bool get_image_palette_data(unsigned char * palette_data, size_t * size);
 
 #endif // CLIP_ENABLE_IMAGE
 
