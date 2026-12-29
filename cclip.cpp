@@ -42,11 +42,11 @@ CCLIP_API void clip_lock_free(ClipLock * lock) {
 }
 
 CCLIP_API bool clip_lock_locked(ClipLock const * lock) {
-	return ((clip::lock const *)lock)->locked(); 
-} 
+	return ((clip::lock const *)lock)->locked();
+}
 
 CCLIP_API bool clip_lock_clear(ClipLock * lock) {
-	return ((clip::lock *)lock)->clear(); 
+	return ((clip::lock *)lock)->clear();
 }
 
 CCLIP_API bool clip_lock_is_convertible(ClipLock const * lock, ClipFormat f) {
@@ -133,7 +133,7 @@ CCLIP_API bool clip_get_text(char * valuecptr, size_t * len) {
 			value.c_str(),
 			// should I allow the user to specify a buffer size?
 			// if so, then should I increment the 'len' upon reading above to include +1 for string length? (is this what glGetProgramInfoLog GL_INFO_LOG_LENGTH requires?)
-			len ? std::max(*len, value.size()+1) : 
+			len ? std::max(*len, value.size()+1) :
 			value.size()+1
 		);
 	}
@@ -154,7 +154,7 @@ CCLIP_API ClipImage * clip_image_new_pp(void const * data, ClipImageSpec const *
 }
 
 CCLIP_API ClipImage * clip_image_new_fromImage(ClipImage const * image) {
-	// TODO will this trigger the ref ctor or the move ctor?  
+	// TODO will this trigger the ref ctor or the move ctor?
 	// when it shouldn't be moved ...
 	return (ClipImage*)new clip::image(*(clip::image const *)image);
 }
