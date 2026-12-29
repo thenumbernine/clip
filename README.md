@@ -3,7 +3,9 @@
 
 This is a fork of *Copyright (c) 2015-2024 David Capello*.
 
-I'm adding to it C bindings.
+Changes:
+- C bindings (for my LuaJIT ffi bindings)
+- on X11, support for PNG greyscale and indexed images.
 
 Here's the rest of the original README:
 
